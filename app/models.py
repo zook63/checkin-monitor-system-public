@@ -1,0 +1,31 @@
+from datetime import datetime
+from typing import Optional
+
+from sqlmodel import Field, SQLModel
+
+# Roles. Parents view their own child's video; admins manage everything.
+ROLE_PARENT = "parent"
+ROLE_ADMIN = "admin"
+ROLES = {ROLE_PARENT, ROLE_ADMIN}
+
+# Camera operational states.
+CAMERA_ACTIVE = "active"
+CAMERA_MAINTENANCE = "maintenance"
+CAMERA_INACTIVE = "inactive"
+CAMERA_STATUSES = {CAMERA_ACTIVE, CAMERA_MAINTENANCE, CAMERA_INACTIVE}
+
+
+def _utcnow() -> datetime:
+    return datetime.utcnow()
+
+
+class User(SQLModel, table=True):
+    """A login account — either a parent or an admin (employer)."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    username: str = Field(index=True, unique=True)
+    password_hash: str
+    role: str = Field(default=ROLE_PARENT)
+    status: str = Field(default="active")
+    created_at: datetime = Field(default_factory=_utcnow)
