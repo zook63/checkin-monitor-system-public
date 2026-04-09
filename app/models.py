@@ -29,3 +29,20 @@ class User(SQLModel, table=True):
     role: str = Field(default=ROLE_PARENT)
     status: str = Field(default="active")
     created_at: datetime = Field(default_factory=_utcnow)
+
+
+class Child(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    first_name: str
+    last_name: str
+    status: str = Field(default="active")
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class ParentChild(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    parent_id: int = Field(foreign_key="user.id", index=True)
+    child_id: int = Field(foreign_key="child.id", index=True)
+    relationship_type: str = "Guardian"
+    status: str = Field(default="active")
+    created_at: datetime = Field(default_factory=_utcnow)
