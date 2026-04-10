@@ -46,3 +46,20 @@ class ParentChild(SQLModel, table=True):
     relationship_type: str = "Guardian"
     status: str = Field(default="active")
     created_at: datetime = Field(default_factory=_utcnow)
+
+
+class Camera(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    location: Optional[str] = None
+    status: str = Field(default=CAMERA_ACTIVE)
+    stream_source: Optional[str] = None
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class CameraChild(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    camera_id: int = Field(foreign_key="camera.id", index=True)
+    child_id: int = Field(foreign_key="child.id", index=True)
+    status: str = Field(default="active")
+    created_at: datetime = Field(default_factory=_utcnow)
