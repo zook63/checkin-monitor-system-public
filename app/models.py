@@ -63,3 +63,14 @@ class CameraChild(SQLModel, table=True):
     child_id: int = Field(foreign_key="child.id", index=True)
     status: str = Field(default="active")
     created_at: datetime = Field(default_factory=_utcnow)
+
+
+class Recording(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    camera_id: int = Field(foreign_key="camera.id", index=True)
+    child_id: int = Field(foreign_key="child.id", index=True)
+    storage_path: str
+    start_time: datetime
+    end_time: datetime
+    retention_expire_at: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=_utcnow)
