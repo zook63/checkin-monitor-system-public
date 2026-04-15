@@ -74,3 +74,17 @@ class Recording(SQLModel, table=True):
     end_time: datetime
     retention_expire_at: Optional[datetime] = None
     created_at: datetime = Field(default_factory=_utcnow)
+
+
+class VideoAccessLog(SQLModel, table=True):
+    """Audit record written for every video access attempt (granted or denied)."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    parent_id: Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    child_id: Optional[int] = Field(default=None, foreign_key="child.id")
+    camera_id: Optional[int] = Field(default=None, foreign_key="camera.id")
+    action: str
+    result: str
+    ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
+    created_at: datetime = Field(default_factory=_utcnow)
