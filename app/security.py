@@ -53,3 +53,19 @@ def decode_token(token: str) -> Optional[dict]:
         return jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
     except jwt.PyJWTError:
         return None
+
+
+# ---- Short-lived signed stream token (live video) ----
+def create_stream_token(parent_id: int, camera_id: int, child_id: int) -> dict:
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(minutes=settings.stream_token_expire_minutes)
+    payload = {
+        "sub": str(parent_id),
+        "cam": camera_id,
+        "child": child_id,
+        "type": "stream",
+        "iat": now,
+        "exp": expires,
+    }
+    token = jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
+    return {"token": token, "expires_at": expires}
