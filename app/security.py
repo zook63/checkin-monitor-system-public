@@ -69,3 +69,20 @@ def create_stream_token(parent_id: int, camera_id: int, child_id: int) -> dict:
     }
     token = jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
     return {"token": token, "expires_at": expires}
+
+
+# ---- Signed, expiring recording URL (no permanent public links) ----
+def sign_recording_url(recording_id: int) -> dict:
+    expires = datetime.now(timezone.utc) + timedelta(
+        minutes=settings.recording_url_expire_minutes
+    )
+    exp_ts = int(expires.timestamp())
+    message = f"{recording_id}:{exp_ts}".encode()
+    signature = hmac.new(
+        settings.url_signing_secret.encode(), message, hashlib.sha256
+    ).hexdigest()
+    url = (
+        f"{settings.recording_base_url}/{recording_id}"
+        f"?exp={exp_ts}&sig={signature}"
+    )
+    return {"url": url, "expires_at": expires}
