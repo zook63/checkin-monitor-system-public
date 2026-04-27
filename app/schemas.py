@@ -54,3 +54,18 @@ class RecordingRead(BaseModel):
     end_time: datetime
 
     model_config = {"from_attributes": True}
+
+
+# ---- Video access responses ----
+class StreamAccessResponse(BaseModel):
+    camera_id: int
+    child_id: int
+    stream_token: str
+    expires_at: datetime
+    protocol: str = "webrtc"
+
+
+class RecordingAccessResponse(BaseModel):
+    recording_id: int
+    url: str
+    expires_at: datetime
