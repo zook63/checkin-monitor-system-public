@@ -44,3 +44,37 @@ def cameras_for_child(session: Session, child_id: int) -> list[Camera]:
     if not cam_ids:
         return []
     return session.exec(select(Camera).where(Camera.id.in_(cam_ids))).all()
+
+
+def authorized_child_for_camera(
+    session: Session, parent_id: int, camera_id: int
+) -> Optional[int]:
+    """Return one of the parent's child ids that this camera covers, else None."""
+    parent_child_ids = child_ids_for_parent(session, parent_id)
+    if not parent_child_ids:
+        return None
+    links = session.exec(
+        select(CameraChild).where(
+            CameraChild.camera_id == camera_id, CameraChild.status == "active"
+        )
+    ).all()
+    for link in links:
+        if link.child_id in parent_child_ids:
+            return link.child_id
+    return None
+
+
+def parent_owns_child(session: Session, parent_id: int, child_id: int) -> bool:
+    return child_id in child_ids_for_parent(session, parent_id)
+
+
+def recordings_for_parent(
+    session: Session, parent_id: int, child_id: Optional[int] = None
+) -> list[Recording]:
+    child_ids = child_ids_for_parent(session, parent_id)
+    if not child_ids:
+        return []
+    stmt = select(Recording).where(Recording.child_id.in_(child_ids))
+    if child_id is not None:
+        stmt = stmt.where(Recording.child_id == child_id)
+    return session.exec(stmt.order_by(Recording.start_time.desc())).all()
