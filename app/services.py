@@ -78,3 +78,29 @@ def recordings_for_parent(
     if child_id is not None:
         stmt = stmt.where(Recording.child_id == child_id)
     return session.exec(stmt.order_by(Recording.start_time.desc())).all()
+
+
+def log_access(
+    session: Session,
+    *,
+    parent_id: Optional[int],
+    child_id: Optional[int],
+    camera_id: Optional[int],
+    action: str,
+    result: str,
+    ip_address: Optional[str] = None,
+    user_agent: Optional[str] = None,
+) -> VideoAccessLog:
+    entry = VideoAccessLog(
+        parent_id=parent_id,
+        child_id=child_id,
+        camera_id=camera_id,
+        action=action,
+        result=result,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+    session.add(entry)
+    session.commit()
+    session.refresh(entry)
+    return entry
