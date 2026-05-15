@@ -69,3 +69,110 @@ def delete_parent(parent_id: int, session: Session = Depends(get_session)):
         session.delete(link)
     session.delete(parent)
     session.commit()
+
+
+# ---- Children ----
+@router.get("/children", response_model=list[ChildRead])
+def list_children(session: Session = Depends(get_session)):
+    return session.exec(select(Child)).all()
+
+
+@router.post("/children", response_model=ChildRead, status_code=status.HTTP_201_CREATED)
+def create_child(data: ChildCreate, session: Session = Depends(get_session)):
+    child = Child(
+        first_name=data.first_name, last_name=data.last_name, status=data.status
+    )
+    session.add(child)
+    session.commit()
+    session.refresh(child)
+    return child
+
+
+@router.patch("/children/{child_id}", response_model=ChildRead)
+def update_child(
+    child_id: int, data: ChildUpdate, session: Session = Depends(get_session)
+):
+    child = session.get(Child, child_id)
+    if child is None:
+        raise HTTPException(status_code=404, detail="Child not found")
+    if data.first_name is not None:
+        child.first_name = data.first_name
+    if data.last_name is not None:
+        child.last_name = data.last_name
+    if data.status is not None:
+        child.status = data.status
+    session.add(child)
+    session.commit()
+    session.refresh(child)
+    return child
+
+
+@router.delete("/children/{child_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_child(child_id: int, session: Session = Depends(get_session)):
+    child = session.get(Child, child_id)
+    if child is None:
+        raise HTTPException(status_code=404, detail="Child not found")
+    for link in session.exec(
+        select(ParentChild).where(ParentChild.child_id == child_id)
+    ).all():
+        session.delete(link)
+    for link in session.exec(
+        select(CameraChild).where(CameraChild.child_id == child_id)
+    ).all():
+        session.delete(link)
+    session.delete(child)
+    session.commit()
+
+
+# ---- Cameras ----
+@router.get("/cameras", response_model=list[CameraRead])
+def list_cameras(session: Session = Depends(get_session)):
+    return session.exec(select(Camera)).all()
+
+
+@router.post("/cameras", response_model=CameraRead, status_code=status.HTTP_201_CREATED)
+def create_camera(data: CameraCreate, session: Session = Depends(get_session)):
+    if data.status not in CAMERA_STATUSES:
+        raise HTTPException(status_code=422, detail=f"Invalid status: {data.status}")
+    camera = Camera(
+        name=data.name,
+        location=data.location,
+        status=data.status,
+        stream_source=data.stream_source,
+    )
+    session.add(camera)
+    session.commit()
+    session.refresh(camera)
+    return camera
+
+
+@router.patch("/cameras/{camera_id}", response_model=CameraRead)
+def update_camera(
+    camera_id: int, data: CameraUpdate, session: Session = Depends(get_session)
+):
+    camera = session.get(Camera, camera_id)
+    if camera is None:
+        raise HTTPException(status_code=404, detail="Camera not found")
+    if data.status is not None and data.status not in CAMERA_STATUSES:
+        raise HTTPException(status_code=422, detail=f"Invalid status: {data.status}")
+    for field in ("name", "location", "status", "stream_source"):
+        value = getattr(data, field)
+        if value is not None:
+            setattr(camera, field, value)
+    session.add(camera)
+    session.commit()
+    session.refresh(camera)
+    return camera
+
+
+@router.delete("/cameras/{camera_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_camera(camera_id: int, session: Session = Depends(get_session)):
+    camera = session.get(Camera, camera_id)
+    if camera is None:
+        raise HTTPException(status_code=404, detail="Camera not found")
+    for link in session.exec(
+        select(CameraChild).where(CameraChild.camera_id == camera_id)
+    ).all():
+        session.delete(link)
+    session.delete(camera)
+    session.commit()
