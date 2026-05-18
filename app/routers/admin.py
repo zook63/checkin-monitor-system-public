@@ -176,3 +176,108 @@ def delete_camera(camera_id: int, session: Session = Depends(get_session)):
         session.delete(link)
     session.delete(camera)
     session.commit()
+
+
+# ---- Mappings ----
+def _require(session: Session, model, obj_id: int, label: str):
+    obj = session.get(model, obj_id)
+    if obj is None:
+        raise HTTPException(status_code=404, detail=f"{label} not found")
+    return obj
+
+
+@router.post(
+    "/parents/{parent_id}/children/{child_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+def link_parent_child(
+    parent_id: int, child_id: int, session: Session = Depends(get_session)
+):
+    _require(session, User, parent_id, "Parent")
+    _require(session, Child, child_id, "Child")
+    exists = session.exec(
+        select(ParentChild).where(
+            ParentChild.parent_id == parent_id, ParentChild.child_id == child_id
+        )
+    ).first()
+    if exists is None:
+        session.add(ParentChild(parent_id=parent_id, child_id=child_id))
+        session.commit()
+
+
+@router.delete(
+    "/parents/{parent_id}/children/{child_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+def unlink_parent_child(
+    parent_id: int, child_id: int, session: Session = Depends(get_session)
+):
+    for link in session.exec(
+        select(ParentChild).where(
+            ParentChild.parent_id == parent_id, ParentChild.child_id == child_id
+        )
+    ).all():
+        session.delete(link)
+    session.commit()
+
+
+@router.post(
+    "/cameras/{camera_id}/children/{child_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+def link_camera_child(
+    camera_id: int, child_id: int, session: Session = Depends(get_session)
+):
+    _require(session, Camera, camera_id, "Camera")
+    _require(session, Child, child_id, "Child")
+    exists = session.exec(
+        select(CameraChild).where(
+            CameraChild.camera_id == camera_id, CameraChild.child_id == child_id
+        )
+    ).first()
+    if exists is None:
+        session.add(CameraChild(camera_id=camera_id, child_id=child_id))
+        session.commit()
+
+
+@router.delete(
+    "/cameras/{camera_id}/children/{child_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+def unlink_camera_child(
+    camera_id: int, child_id: int, session: Session = Depends(get_session)
+):
+    for link in session.exec(
+        select(CameraChild).where(
+            CameraChild.camera_id == camera_id, CameraChild.child_id == child_id
+        )
+    ).all():
+        session.delete(link)
+    session.commit()
+
+
+# ---- Recordings ----
+@router.get("/recordings", response_model=list[RecordingRead])
+def list_recordings(session: Session = Depends(get_session)):
+    return session.exec(select(Recording)).all()
+
+
+@router.post(
+    "/recordings", response_model=RecordingRead, status_code=status.HTTP_201_CREATED
+)
+def create_recording(data: RecordingCreate, session: Session = Depends(get_session)):
+    recording = Recording(
+        camera_id=data.camera_id,
+        child_id=data.child_id,
+        storage_path=data.storage_path,
+        start_time=data.start_time,
+        end_time=data.end_time,
+        retention_expire_at=data.retention_expire_at,
+    )
+    session.add(recording)
+    session.commit()
+    session.refresh(recording)
+    return recording
+
+
+# ---- Access logs ----
+@router.get("/access-logs", response_model=list[AccessLogRead])
+def list_access_logs(limit: int = 100, session: Session = Depends(get_session)):
+    stmt = select(VideoAccessLog).order_by(VideoAccessLog.created_at.desc()).limit(limit)
+    return session.exec(stmt).all()
